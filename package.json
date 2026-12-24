@@ -1,0 +1,36 @@
+{
+  "name": "fallstar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "坠星：三维弹球网页游戏，TypeScript + three.js，没有素材文件，图案、模型和声音都由代码生成",
+  "license": "MIT",
+  "homepage": "https://game.charbos.com/fallstar/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Charbo23/fallstar.git"
+  },
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=2 --testTimeout=30000",
+    "build": "vite build",
+    "serve": "node scripts/serve.mjs",
+    "phone": "node scripts/serve.mjs --lan",
+    "e2e": "node scripts/e2e.mjs",
+    "bench": "node scripts/bench.mjs",
+    "walk": "node scripts/walk.mjs",
+    "shots": "node scripts/shots.mjs shots"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "playwright": "^1.66.1",
+    "subset-font": "^2.10.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}
