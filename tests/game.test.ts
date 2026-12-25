@@ -88,12 +88,23 @@ describe('掉球', () => {
     drain(g); expect(g.balls).toBe(3); expect(g.phase).toBe('ready'); expect(g.world.ball.x).toBeCloseTo(LAUNCH.x, 1)
     for (const left of [2, 1, 0]) {
       launch(g)
-      for (let t = 0; t < RULES.save + 1; t++) { put(g, 4.6, 9); g.advance(1 / 4); put(g, 4.6, 9); g.advance(3 / 4) }
+      for (let t = 0; t < pace(1).save + 1; t++) { put(g, 4.6, 9); g.advance(1 / 4); put(g, 4.6, 9); g.advance(3 / 4) }
       drain(g); expect(g.balls).toBe(left)
     }
     expect(g.phase).toBe('over')
     g.press('plunge'); g.advance(0.3); g.release('plunge'); expect(g.phase).toBe('over')
     g.restart(); expect([g.phase, g.balls, g.score, g.night]).toEqual(['ready', 3, 0, 1])
+  })
+  it('救球的时间第一夜 10 秒，逐夜变短，第六夜起都是 5 秒', () => {
+    const after = (night: number) => { const g = new Game(); g.night = night; launch(g); return g.saveLeft }
+    expect(after(1)).toBeCloseTo(10, 0) // 发射后已经过了 0.1 秒
+    for (let n = 2; n <= 6; n++) expect(after(n), `第 ${n} 夜`).toBeLessThan(after(n - 1))
+    for (const n of [6, 7, 20, 200]) expect(after(n), `第 ${n} 夜`).toBeCloseTo(5, 0)
+  })
+  it('过夜以后接着打，按新一夜的时间算', () => {
+    const g = new Game(); g.night = 5; launch(g); g.lit.fill(true); put(g, 4.6, 9.3, 0, -8)
+    for (let t = 0; t < 20 && g.night === 5; t += 0.01) { g.advance(0.01); if (g.pickable) { g.press('left'); g.release('left') } }
+    expect(g.night).toBe(6); expect(g.saveLeft).toBeLessThanOrEqual(5 + (g.gifts.includes('guard') ? 8 : 0)); expect(g.saveLeft).toBeGreaterThan(4)
   })
   it('保球只有一次', () => {
     const g = new Game(); launch(g); drain(g); launch(g); drain(g)

@@ -7,7 +7,7 @@ describe('自动玩家', () => {
   console.log(Object.values(r).map((x) => JSON.stringify(x)).join('\n'))
   it('新手多半能过第一夜，一局不会太短也不会没完没了', () => {
     expect(r.新手.过第一夜).toBeGreaterThanOrEqual(75)
-    for (const s of ['新手', '普通', '高手'] as const) { expect(r[s].局长秒).toBeGreaterThan(150); expect(r[s].局长秒).toBeLessThan(s === '高手' ? 900 : 600) } // 高手能把每夜 10 秒的护球用满，一局 700 秒左右
+    for (const s of ['新手', '普通', '高手'] as const) { expect(r[s].局长秒).toBeGreaterThan(150); expect(r[s].局长秒).toBeLessThan(600) }
   })
   it('打得越准走得越远，认真打至少是乱按的四倍', () => {
     expect(r.普通.点星).toBeGreaterThan(r.乱按.点星 * 4)

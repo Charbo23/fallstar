@@ -179,7 +179,7 @@ body:has(:is(#paused,#saved,#help).on) #hud::before{opacity:0}
 #more .zone{fill:color-mix(in srgb,var(--accent) 45%,transparent);stroke:var(--accent);stroke-width:.05}
 #more text{fill:var(--accent);font:600 .95px var(--num);text-anchor:middle}
 #rules{display:grid;justify-items:center;gap:12px;margin:14px 20px 0}
-#rules ul{list-style:none;padding:0;margin-bottom:6px;font-size:16px;line-height:1.85;color:var(--soft)}
+#rules ul{list-style:none;padding:0;margin-bottom:6px;font-size:16px;line-height:1.85;color:var(--soft);word-break:keep-all;overflow-wrap:anywhere}
 .panel p{font-size:17px;color:var(--soft)}
 .acts{display:grid;gap:14px;margin-top:2px}
 .panel a{color:inherit;text-decoration:none;display:grid;place-items:center}
@@ -291,7 +291,7 @@ body:has(:is(#paused,#saved,#help).on) #hud::before{opacity:0}
 @media (min-width:700px) and (min-height:461px){#help #away{right:22px;top:18px;width:60px;height:60px;padding:14px}}
 /* 小手机：给右上角的叉让出一行，图矮一点 */
 @media (max-aspect-ratio:8/10) and (max-height:700px){#help[data-page="2"]{padding-top:46px;gap:0}#more{gap:8px}#more figure{gap:4px;padding:7px 6px}#more svg{height:9svh}#rules{gap:4px;margin-top:6px}}
-@media (max-height:460px){#more{width:min(56vw,190svh);gap:8px;grid-template-columns:repeat(3,1fr)}#more .wide{grid-column:span 2}#more figure{gap:2px;padding:6px}#more svg{height:22svh}#more figcaption{font-size:14px;line-height:1.35}#more figcaption b{font-size:16px}.panel{gap:8px}.panel h2{font-size:30px}.panel :is(button,a){min-height:44px}.panel .num{font-size:44px}.sky{width:104px;height:55px;margin:0}.acts{grid-template-columns:1fr 1fr;gap:10px}.plaque{width:min(640px,100vw - 24px - var(--l) - var(--r));grid-template:auto 1fr auto/1.15fr 1fr;gap:0 28px}.plaque .opts{grid-area:1/1/-1/1}.plaque h2{font-size:28px}.opts>*{height:44px}.opts>:first-child{border:0}.more{border:0;padding:0;align-self:center}.plaque .main{margin:0}#rules{gap:6px}#rules ul{font-size:15px;line-height:1.6}}
+@media (max-height:460px){#more{width:min(56vw,190svh);gap:8px;grid-template-columns:repeat(3,1fr)}#more .wide{grid-column:span 2}#more figure{gap:2px;padding:6px}#more svg{height:22svh}#more figcaption{font-size:14px;line-height:1.35}#more figcaption b{font-size:16px}.panel{gap:8px}.panel h2{font-size:30px}.panel :is(button,a){min-height:44px}.panel .num{font-size:44px}.sky{width:104px;height:55px;margin:0}.acts{grid-template-columns:1fr 1fr;gap:10px}.plaque{width:min(640px,100vw - 24px - var(--l) - var(--r));grid-template:auto 1fr auto/1.15fr 1fr;gap:0 28px}.plaque .opts{grid-area:1/1/-1/1}.plaque h2{font-size:28px}.opts>*{height:44px}.opts>:first-child{border:0}.more{border:0;padding:0;align-self:center}.plaque .main{margin:0}#rules{gap:6px}#rules ul{font-size:15px;line-height:1.6;padding-right:8px}}
 @media (prefers-reduced-motion:reduce){#fall,#zones i{animation:none}.opts i::after{transition:none}}
 </style>
 </head>
@@ -326,7 +326,7 @@ body:has(:is(#paused,#saved,#help).on) #hud::before{opacity:0}
   <nav class="more"><button id="how">玩法</button><button id="again">重新开始</button><a href="https://game.charbos.com/" id="leave">返回首页</a></nav>
   <button class="main" id="resume">继续</button></div></div>
 <div class="panel" id="help" data-page="1" role="dialog" aria-label="玩法"><button id="away" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="map"></div><div id="more"></div>
-  <div id="rules"><div class="tabs" role="tablist"><button role="tab" data-to="1" aria-selected="true"><b>怎么过关</b></button><button role="tab" data-to="2" aria-selected="false"><b>怎么多得分</b></button></div><ul><li>第几夜，得分就乘几</li><li>打中流星，帮你点亮一颗星</li><li>球掉下去扣一颗，有两颗时都掉才扣</li><li>发射后 10 秒内掉球，救回来一次</li><li class="t">按左半边、右半边抬挡板</li><li class="k"><kbd>←</kbd> <kbd>→</kbd> 抬挡板</li></ul>
+  <div id="rules"><div class="tabs" role="tablist"><button role="tab" data-to="1" aria-selected="true"><b>怎么过关</b></button><button role="tab" data-to="2" aria-selected="false"><b>怎么多得分</b></button></div><ul><li>第几夜，得分就乘几</li><li>打中流星，帮你点亮一颗星</li><li>球掉下去扣一颗，有两颗时都掉才扣</li><li>刚发射就掉的球，救回来一次</li><li>第一夜 10 秒内都算，之后逐夜变短</li><li class="t">按左半边、右半边抬挡板</li><li class="k"><kbd>←</kbd> <kbd>→</kbd> 抬挡板</li></ul>
   <button class="main" id="gotit">继续</button></div></div>
 <div class="panel" id="saved" role="dialog" aria-label="上次没打完"><h2>上次没打完</h2><svg class="sky" id="kept" viewBox="0 0 160 84" aria-hidden="true"></svg><div class="num" id="keptScore">0</div><p id="keptAt"></p><div class="acts"><button class="main" id="goOn">接着打</button><button id="anew">重新开始</button></div></div>
 <div class="panel" id="over" role="dialog" aria-label="星沉"><h2>星沉</h2><svg class="sky" id="sunk" viewBox="0 0 160 84" aria-hidden="true"></svg><div class="num" id="final">0</div><p id="reach"></p><p id="best"></p><div class="acts"><button class="main" id="retry">再来一局</button><a href="https://game.charbos.com/" id="exit">返回首页</a></div></div>

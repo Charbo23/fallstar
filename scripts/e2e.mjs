@@ -301,6 +301,23 @@ const texts = async () => {
   }
   await test('文字：六种祝福在各种屏幕上不冲出、不贴边、不断坏，字号放大六成也一样', () => assert.equal(bad.cards.length, 0, `${bad.cards.length} 处：${bad.cards.join('；')}`))
   await test(`文字：${all.length} 句局内提示在各种屏幕上都不出屏、不压住别的、最多两行`, () => { assert.ok(all.length > 9, `只取到 ${all.length} 句`); assert.equal(bad.tips.length, 0, `${bad.tips.length} 处：${bad.tips.join('；')}`) })
+  await test('文字：玩法说明第一页的每一句都不出屏，只在逗号、顿号后换行，字号放大六成也一样；正常字号一屏放得下', async () => {
+    await page.reload(); await page.waitForFunction(() => performance.getEntriesByName('fallstar-ready').length, null, { timeout: 60000 }); if (await page.locator('#saved.on').count()) await page.locator('#goOn').click(); await page.locator('#ask').click(); await page.waitForSelector('#help.on'); const wrong = []
+    for (const [width, height] of SCREENS) {
+      await page.setViewportSize({ width, height })
+      wrong.push(...await page.evaluate(() => {
+        const ul = document.querySelector('#rules ul'), out = [], here = `${innerWidth}×${innerHeight}`, seen = (e) => e.getClientRects().length, main = document.getElementById('gotit')
+        ul.style.fontSize = ''; if (main.getBoundingClientRect().bottom > innerHeight) out.push(`${here} 一屏放不下`)
+        const base = parseFloat(getComputedStyle(ul).fontSize)
+        for (const big of [1, 1.3, 1.6]) { ul.style.fontSize = `${base * big}px`
+          for (const li of ul.children) { if (!seen(li) || li.className === 'k') continue; const t = li.firstChild; let from = 0
+            for (const part of li.textContent.split(/(?<=[，、])/)) { const r = document.createRange(); r.setStart(t, from); r.setEnd(t, from += part.length); const b = [...r.getClientRects()].filter((x) => x.width > 1)
+              if (new Set(b.map((x) => Math.round(x.top))).size > 1) out.push(`${here} 字号×${big}「${part}」断开`); if (b.some((x) => x.left < 4 || x.right > innerWidth - 4)) out.push(`${here} 字号×${big}「${part}」出屏`) } } }
+        ul.style.fontSize = ''; return out
+      }))
+    }
+    assert.equal(wrong.length, 0, `${wrong.length} 处：${wrong.join('；')}`)
+  })
   await test('文字：没有报错', () => assert.deepEqual(errors, []))
 }
 /** iPhone 静音时要声明成媒体播放才有声音。这个接口只有 Safari 有，用假的代替，查的是什么时候设、什么时候收回。 */

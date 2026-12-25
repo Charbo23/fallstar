@@ -1,6 +1,6 @@
 // 过一夜，挑一个祝福
 import { describe, expect, it } from 'vitest'
-import { Game, type GiftId, GIFTS, parseRun, RULES } from '../src/game'
+import { Game, type GiftId, GIFTS, parseRun, pace, RULES } from '../src/game'
 import { HOME } from '../src/table'
 
 const PICK = RULES.dealAt + RULES.dealSeconds + RULES.readSeconds + 0.02 // 归位后这么久才收按键
@@ -34,7 +34,7 @@ describe('挑祝福', () => {
 })
 
 describe('每个祝福真的有用', () => {
-  it('护球：发射后保球更久', () => { const g = withGift('guard', 3); expect(g.saveLeft).toBeGreaterThan(RULES.save + 7) })
+  it('护球：发射后救球的时间，每一夜都多 8 秒', () => { for (const n of [2, 6, 9]) expect(withGift('guard', n).saveLeft, `第 ${n} 夜`).toBeCloseTo(pace(n).save + 8, 0) })
   it('留灯：三道全亮后，刚进的那道不灭', () => { const g = withGift('lamp', 2); g.gates = [true, true, false]; put(g, 5.9, 17.6, 0, -6); g.advance(0.12); expect(g.doubleLeft).toBeGreaterThan(0); expect(g.gates).toEqual([false, false, true]) })
   it('流星雨：没有流星的夜也有，有流星的夜更勤', () => {
     const count = (g: Game) => { let n = 0; for (let t = 0; t < 60; t += 0.02) { put(g, 4.2, 6.6); if (g.world.balls[1]) g.world.balls[1].y = 6.6; g.advance(0.02); n += g.take().filter((e) => e.type === 'meteor').length } return n }
