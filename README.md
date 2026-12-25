@@ -2,11 +2,15 @@
 
 三维弹球网页游戏。点亮八颗星，再把第九颗打进中央，天就换一夜。
 
-**在线玩：https://game.charbos.com/fallstar/** 手机、平板、电脑都行，不用登录。
+**在线玩：[game.charbos.com/fallstar](https://game.charbos.com/fallstar/?utm_source=github)** 手机、平板、电脑都行，不用登录。
+
+坠星是「[火花](https://game.charbos.com/?utm_source=github)」里的一盒。火花是我做的网页小游戏平台，一盒火柴装一个游戏，还有《玩具滑雪队》和《圣诞木头人》，打开就能玩。
+
+宣传片：[坠星](https://www.bilibili.com/video/BV1TdSYzmEPq) · [火花](https://www.bilibili.com/video/BV12wSszQEnM)
 
 ![电脑上的第一夜](docs/images/desk-play.jpg)
 
-> A 3D pinball game for the browser, built with TypeScript and three.js. No image, model or audio files: the table art, meshes, music and sound effects are all generated in code, and the physics is hand-written. Code comments are in Chinese. Most of the code was written by Claude Opus 5.6, directed and playtested by Charbo.
+> A 3D pinball game for the browser, built with TypeScript and three.js. No image, model or audio files: the table art, meshes, music and sound effects are all generated in code, and the physics is hand-written. Code comments are in Chinese. Most of the code was written by Claude Opus 5.6, directed and playtested by Charbo. Part of [Huohua](https://game.charbos.com/?utm_source=github), a small collection of browser games.
 
 ## 有意思的地方
 
