@@ -7,11 +7,12 @@ describe('自动玩家', () => {
   console.log(Object.values(r).map((x) => JSON.stringify(x)).join('\n'))
   it('新手多半能过第一夜，一局不会太短也不会没完没了', () => {
     expect(r.新手.过第一夜).toBeGreaterThanOrEqual(75)
-    for (const s of ['新手', '普通', '高手'] as const) { expect(r[s].局长秒).toBeGreaterThan(150); expect(r[s].局长秒).toBeLessThan(600) }
+    for (const s of ['新手', '普通', '高手'] as const) { expect(r[s].局长秒).toBeGreaterThan(150); expect(r[s].局长秒).toBeLessThan(s === '高手' ? 900 : 600) } // 高手能把每夜 10 秒的护球用满，一局 700 秒左右
   })
   it('打得越准走得越远，认真打至少是乱按的四倍', () => {
     expect(r.普通.点星).toBeGreaterThan(r.乱按.点星 * 4)
-    expect(r.高手.到第几夜).toBeGreaterThan(r.普通.到第几夜); expect(r.普通.到第几夜).toBeGreaterThan(r.新手.到第几夜)
+    // 比平均：夜数是整数，16 局的中位数太粗，差一夜半夜看不出来
+    expect(r.高手.平均夜).toBeGreaterThan(r.普通.平均夜 * 1.15); expect(r.普通.平均夜).toBeGreaterThan(r.新手.平均夜 * 1.15)
   })
   it('碰都碰不到就掉的球，平均两分钟不到一颗；球不会长时间卡住', () => {
     for (const x of Object.values(r)) { expect(x.每分钟碰不到就掉).toBeLessThan(0.5); expect(x.最长静止).toBeLessThan(2.7) }

@@ -15,6 +15,13 @@
 <script>
 // 主题要在首屏之前定下来，加载页的颜色才对
 (function(){var t=new URLSearchParams(location.search).get('theme');if(t)document.documentElement.dataset.theme=t})()
+// 加载画面的话。主程序下不来时只有这一段能说话，所以写在网页里，也要排在主程序前面，才听得到它没下下来
+var loading=(function(){var end=0,$=function(i){return document.getElementById(i)}
+function say(t,again){if(end||!$('note'))return;$('note').textContent=t;$('reload').hidden=!again}
+function fail(t,once){if(end)return;if(!$('fall')){document.addEventListener('DOMContentLoaded',function(){fail(t,once)});return}say(t,!once);end=1;$('fall').style.display='none'}
+addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')fail('没有加载完，检查网络再试')},true)
+setTimeout(function(){say('网速有点慢，再等一下')},6000);setTimeout(function(){say('没有加载完，检查网络再试',1)},25000)
+return{say:say,fail:fail,done:function(){end=1}}})()
 </script>
 <style>
 @font-face{font-family:fs-title;src:url(./fonts/title.woff2) format("woff2");font-display:swap}
@@ -71,8 +78,9 @@ kbd{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;paddin
 #tipLaunch.on{transition-delay:.25s}/* 等左右两块引导淡出去再出来 */
 .mid{transform:translate(-50%,-50%)}
 /* 触屏第一次玩：左右两大片都能按 */
-#zones{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:calc(var(--t) + 8px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px);background:color-mix(in srgb,var(--ink) 46%,transparent);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
-#zones.on{opacity:1;visibility:visible}
+#zones{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:calc(var(--t) + 8px) calc(var(--r) + 8px) calc(var(--b) + 8px) calc(var(--l) + 8px);background:color-mix(in srgb,var(--ink) 46%,transparent);opacity:0;visibility:hidden;transition:opacity .15s,visibility .15s}
+#zones.on{opacity:1;visibility:visible;transition:opacity .35s,visibility .35s}
+#tipLaunch.on{transition-delay:.17s} /* 等左右引导淡完再出来，不叠字 */
 #zones div{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid color-mix(in srgb,var(--accent) 70%,transparent);border-radius:22px;background:color-mix(in srgb,var(--accent) 15%,transparent);font-size:17px;line-height:1.6;color:var(--strong);text-shadow:0 1px 6px var(--ink);transition:opacity .35s,background .15s}
 /* 先教操作，得分和目标等会儿再出现；竖屏时圆圈落在拇指那一带 */
 #hud:has(#zones.on) :is(#score,#goal,#meta,#toast){opacity:0}
@@ -84,21 +92,32 @@ kbd{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;paddin
 #bar{display:block;height:5px;margin:7px 0 3px;border-radius:3px;background:color-mix(in srgb,var(--gold) 22%,transparent);overflow:hidden}
 #power{display:block;height:100%;border-radius:3px;background:var(--accent);transform-origin:0 0;scale:0 1}
 /* 过一夜挑祝福：左右各一张，按屏幕左右半边、方向键或者点卡片都行；可以挑了，边框才亮 */
-#gifts{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,min(200px,50vw - 22px));gap:14px;place-content:center;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+/* 挑祝福：和暂停设置同一块漆盘，两边各一格，图标外面那圈和开关上的圆环一样，能挑了就亮起来 */
+#gifts{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(372px,100vw - 20px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;text-align:center;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
 #gifts:is(.on,.chosen){opacity:1;visibility:visible}
 #hud:has(#gifts:is(.on,.chosen)) :is(#goal,#toast){opacity:0}
+#hud:has(#gifts:is(.on,.chosen)) :is(#score,#meta){opacity:.25}
+#hud:has(#gifts:is(.on,.chosen)) #double{opacity:0}
+/* 四周压暗，和暂停一样 */
+#hud::before{content:"";position:absolute;inset:0;background:radial-gradient(var(--veil),var(--veil2));opacity:0;transition:opacity .3s}
+#hud:has(#gifts:is(.on,.chosen))::before{opacity:1}
 body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
-#gifts p{grid-column:1/-1;justify-self:center;padding:5px 14px;border-radius:20px;font-size:17px;line-height:1.5;color:var(--accent);background:color-mix(in srgb,var(--ink) 80%,transparent)}
-#gifts div{display:grid;grid-template-rows:auto auto 1fr;justify-items:center;gap:6px;padding:20px 8px;border-radius:14px;text-align:center;background:color-mix(in srgb,var(--ink) 90%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 40%,transparent);transform:translateY(14px);transition:transform .3s cubic-bezier(.2,1.2,.4,1),opacity .25s}
-#gifts:is(.on,.chosen) div{transform:none}
-#gifts svg{width:52px;height:52px;fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-#gifts b{margin-top:4px;font-size:22px;font-weight:500;line-height:1.3;color:var(--strong)}
-#gifts span{font-size:15px;line-height:1.45;color:var(--soft);text-wrap:balance;word-break:keep-all}
-#gifts.open div{pointer-events:auto;cursor:pointer;box-shadow:inset 0 0 0 2px var(--accent)}
-@media (hover:hover){#gifts.open div:hover{transform:translateY(-5px);background:color-mix(in srgb,var(--accent) 14%,var(--ink))}}
-#gifts.chosen .picked{transform:scale(1.06);box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 22%,var(--ink))}
-#gifts.chosen div:not(.picked),#gifts.chosen p{opacity:0}
-@media (max-height:460px){#gifts{gap:8px 14px}#gifts p{font-size:15px;padding:2px 12px}#gifts div{padding:10px 8px;gap:2px}#gifts svg{width:36px;height:36px}#gifts b{font-size:19px;margin:0}}
+body:has(:is(#paused,#saved,#help).on) #hud::before{opacity:0}
+#gifts :is(h2,p){grid-column:1/-1;transition:opacity .25s}
+#gifts h2{font:30px/1.3 var(--title);letter-spacing:.08em;text-indent:.08em;color:var(--paper)}
+#gifts p{margin-bottom:10px;font-size:16px;color:var(--soft)}
+#gifts div{display:grid;grid-template:auto auto 1fr/minmax(0,1fr);justify-items:center;gap:4px;padding:16px 12px 14px;border-radius:3px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 22%,transparent);transition:background-color .2s,box-shadow .2s,opacity .25s}
+#gifts svg{width:58px;height:58px;padding:13px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--gold) 60%,transparent);fill:none;stroke:var(--mute);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+#gifts b{margin-top:6px;white-space:nowrap;font-size:calc(19px*var(--k,1));font-weight:inherit;letter-spacing:.06em;line-height:1.35;color:var(--paper)}
+#gifts span{font-size:calc(15px*var(--k,1));line-height:1.45;color:var(--soft)}
+#gifts i{display:inline-block;font-style:normal;white-space:nowrap} /* 只在逗号后换行；手机把字号调大放不下时，由 ui.ts 的 fit 算出 --k 收回来 */
+#gifts.open div{pointer-events:auto;cursor:pointer;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 75%,transparent)}
+#gifts:is(.open,.chosen) svg{border-style:solid;border-color:var(--gold);stroke:var(--strong);background:radial-gradient(color-mix(in srgb,var(--glow) 42%,transparent),transparent 72%)}
+@media (hover:hover){#gifts.open div:hover{background:color-mix(in srgb,var(--gold) 14%,transparent)}}
+#gifts.chosen .picked{background:color-mix(in srgb,var(--gold) 20%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
+#gifts.chosen div:not(.picked){opacity:.18}
+@media (max-width:350px){#gifts{gap:4px 6px}#gifts div{padding:12px 8px}}
+@media (max-height:460px){#hud:has(#gifts:is(.on,.chosen)) :is(#score,#meta,#double){opacity:0}#gifts{width:min(460px,100vw - 220px)}#gifts h2{font-size:24px}#gifts p{margin-bottom:6px;font-size:15px}#gifts div{padding:8px 8px 10px;gap:0}#gifts svg{width:44px;height:44px;padding:9px}#gifts b{margin-top:3px;font-size:calc(18px*var(--k,1))}}
 /* 瞄门：条上亮的那一格就是该松手的地方 */
 #bar{position:relative}
 #mark{display:none;position:absolute;top:0;bottom:0;border-radius:3px;background:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -143,9 +162,11 @@ body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
 #more{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:min(calc(100vw - 32px),430px)}
 #more figure{display:grid;gap:8px;align-content:start;padding:10px 8px;border-radius:6px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 26%,transparent)}
 #more svg{width:100%;height:auto;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#more figcaption{font-size:15px;line-height:1.45;color:var(--soft);text-wrap:balance;word-break:keep-all}
+#more figcaption{font-size:15px;line-height:1.45;color:var(--soft);text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+#more i{display:inline-block;font-style:normal}
 #more figcaption b{display:block;font-weight:inherit;font-size:17px;color:var(--strong)}
 #more .wide{grid-column:1/-1;grid-template-columns:1fr 1.5fr;align-items:center;text-align:left}
+#more .wide span{display:inline-block}
 #more .wide em{display:block;font-style:normal;color:var(--accent)}
 #more .edge{stroke:var(--gold);stroke-width:.09;opacity:.6}
 #more .post{stroke:var(--gold);stroke-width:.2}
@@ -167,10 +188,12 @@ body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
 .panel button.main{background:var(--red);border-color:var(--red);color:#fff3e0}
 .panel button.main:hover{filter:brightness(1.15)}
 /* 暂停和设置：漆盘的委角金线框，开关是一颗星，打开就沿金线归位、亮起来 */
-.plaque{position:relative;width:min(356px,100vw - 24px);display:grid;gap:8px;border:24px solid;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none'%3E%3Cpath d='M15 1h30a14 14 0 0 0 14 14v30a14 14 0 0 0-14 14H15A14 14 0 0 0 1 45V15A14 14 0 0 0 15 1z' fill='%23000' fill-opacity='.72' stroke='%23e0b673' stroke-opacity='.75'/%3E%3Cpath d='M19 5h22a14 14 0 0 0 14 14v22a14 14 0 0 0-14 14H19A14 14 0 0 0 5 41V19A14 14 0 0 0 19 5z' stroke='%23e0b673' stroke-opacity='.28'/%3E%3C/svg%3E") 24 fill}
+:is(.plaque,#gifts){border:24px solid;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' fill='none'%3E%3Cpath d='M15 1h30a14 14 0 0 0 14 14v30a14 14 0 0 0-14 14H15A14 14 0 0 0 1 45V15A14 14 0 0 0 15 1z' fill='%23000' fill-opacity='.72' stroke='%23e0b673' stroke-opacity='.75'/%3E%3Cpath d='M19 5h22a14 14 0 0 0 14 14v22a14 14 0 0 0-14 14H19A14 14 0 0 0 5 41V19A14 14 0 0 0 19 5z' stroke='%23e0b673' stroke-opacity='.28'/%3E%3C/svg%3E") 24 fill}
+.plaque{position:relative;width:min(356px,100vw - 24px);display:grid;gap:8px}
 .plaque h2{font-size:34px;line-height:44px}
 .plaque #shut{position:absolute;right:-6px;top:0;min-width:0;min-height:0;width:44px;height:44px;padding:10px;border:0}
-#shut svg{display:block;fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linecap:round}
+#help #away{position:absolute;right:calc(var(--r) + 10px);top:calc(var(--t) + 6px);min-width:0;min-height:0;width:44px;height:44px;padding:10px;border:0}
+:is(#shut,#away) svg{display:block;fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linecap:round}
 .opts{text-align:left;font-size:17px}
 .opts>*{display:flex;align-items:center;justify-content:space-between;height:46px;border-top:1px solid color-mix(in srgb,var(--gold) 16%,transparent)}
 .opts>[hidden]{display:none}
@@ -191,17 +214,32 @@ body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
 .more{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--gold) 16%,transparent)}
 .plaque .more :is(button,a){min-width:0;min-height:44px;padding:0;font-size:16px;letter-spacing:0}
 .plaque .main{width:100%;margin-top:4px}
-@media (min-width:700px) and (min-height:700px){.plaque{zoom:1.15}}
-@media (max-aspect-ratio:8/10) and (min-width:700px){.plaque{zoom:1.5}}
+@media (min-width:700px) and (min-height:700px){:is(.plaque,#gifts){zoom:1.15}}
+@media (min-aspect-ratio:8/10) and (min-width:1000px) and (min-height:700px){#gifts{zoom:1.35}}
+@media (max-aspect-ratio:8/10) and (min-width:700px){:is(.plaque,#gifts){zoom:1.5}}
+/* 平板竖屏：整体放大，结算和说明占到屏宽的六成以上 */
+@media (max-aspect-ratio:8/10) and (min-width:700px){.panel{gap:20px}.panel>h2{font-size:72px}.sky{width:300px;height:158px}.panel .num{font-size:92px}:is(#saved,#over) p{font-size:24px}.acts{gap:18px;margin-top:12px}:is(.acts,#rules)>:is(button,a){min-width:300px;min-height:68px;font-size:24px}
+  #more{width:min(78vw,760px);gap:18px}#more figure{padding:18px 14px}#more figcaption{font-size:20px}#more figcaption b{font-size:24px}#rules{gap:18px}.panel .tabs button{font-size:24px;min-height:56px}.tabs b{line-height:42px}#map{--mw:min(82vw,52svh,680px);font-size:20px}}
+/* 电脑：左边是星座或设置，右边是成绩和按钮，不把手机那一列搬到中间 */
+@media (min-aspect-ratio:8/10) and (min-height:461px) and (min-width:900px){
+  .plaque{width:760px;grid-template:auto 1fr auto/1.15fr 1fr;gap:0 40px}.plaque .opts{grid-area:1/1/-1/1}.opts>:first-child{border:0}.opts>*{height:54px}.plaque .more{border:0;padding:0;align-self:center}.plaque .main{margin:0}
+  :is(#saved,#over){grid-template-columns:auto auto;justify-items:start;text-align:left;gap:10px clamp(48px,6vw,110px);background:var(--veil)}
+  :is(#saved,#over)>*{grid-column:2}:is(#saved,#over) .sky{grid-area:1/1/span 6/1;align-self:center;width:clamp(280px,30vw,480px);height:auto;aspect-ratio:160/84;margin:0}
+  :is(#saved,#over) h2{font-size:clamp(48px,4.4vw,76px);text-indent:0}:is(#saved,#over) .num{font-size:clamp(60px,5.6vw,96px)}:is(#saved,#over) p{font-size:20px}.panel p+p{margin-top:-4px}
+  .acts{grid-template-columns:auto auto;margin-top:18px}
+  #more{grid-template-columns:repeat(3,1fr);width:min(56vw,860px);gap:16px}#more .wide{grid-column:span 2}#more figure{padding:16px 14px}#more figcaption{font-size:17px}#more figcaption b{font-size:20px}
+}
 #load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;background:var(--ink);transition:opacity .9s .25s}
 #load.done{opacity:0;pointer-events:none}
-#load svg{width:min(74vw,400px);overflow:visible}
+#load svg{width:min(62vw,46svh,420px);overflow:visible}
 #load line{stroke:var(--gold);stroke-width:.8;opacity:.12;transition:opacity .5s}
-#load circle{fill:var(--gold);opacity:.2;transition:opacity .4s,r .4s;r:2px}
-#load .lit{opacity:1;r:3.6px;filter:drop-shadow(0 0 4px var(--glow))}
-#load line.lit{opacity:.6;filter:none}
-#load h1{font:60px/1.1 var(--title);letter-spacing:.14em;text-indent:.14em;margin-top:34px;color:var(--paper)}
-#load p{margin-top:8px;color:var(--soft);font-size:16px;min-height:24px}
+#load circle{fill:var(--gold);opacity:.2;transition:opacity .4s,transform .4s;r:2px;transform-box:fill-box;transform-origin:center}
+#load .lit{opacity:1;transform:scale(1.8);filter:drop-shadow(0 0 3px var(--glow))}
+#load line.lit{opacity:.6;transform:none;filter:none}
+#load p{margin-top:36px;color:var(--soft);font-size:17px;min-height:26px}
+#load button{margin-top:16px;min-width:176px;min-height:50px;font-size:18px;border-radius:3px;background:var(--red);color:#fff3e0}
+#load [hidden]{display:none}
+@media (min-width:700px){#load p{font-size:21px}#load svg{width:min(56vw,60svh,500px)}#load button{min-width:220px;min-height:58px;font-size:20px}}
 #fall{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--strong);box-shadow:0 0 12px 3px color-mix(in srgb,var(--gold) 60%,transparent);animation:beat 1.4s ease-in-out infinite alternate}
 @keyframes beat{from{opacity:.55}to{opacity:1}}
 #debug{position:absolute;left:8px;bottom:8px;font:12px/1.4 ui-monospace,monospace;color:#9fe3b0;white-space:pre;pointer-events:none}
@@ -250,6 +288,9 @@ body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
 @media (max-aspect-ratio:8/10) and (min-width:700px){#pause,#ask{width:60px;height:60px}#ask{right:calc(var(--r) + 70px)}#pause::before,#ask span{width:46px;height:46px}#ask span{font-size:24px}#score{font-size:42px;top:calc(var(--t) + 14px);left:24px}#score.long{font-size:32px;line-height:42px}#meta{font-size:19px;top:calc(var(--t) + 66px);left:24px}#double{font-size:18px;top:calc(var(--t) + 100px);left:24px}#hud small{font-size:18px}#balls i{width:10px;height:10px}#goal,#toast{left:200px;right:200px;height:78px;font-size:23px}#goal{gap:10px}#pips{gap:7px}#pips i{width:14px;height:14px}#toast.big{font-size:46px}#map{--mw:min(76vw,56svh)}#rules h2{font-size:46px}#rules ul{font-size:22px}.tip,#tipLaunch{font-size:20px}}
 @media (max-aspect-ratio:8/10) and (max-height:700px){#map{--mw:min(calc(100vw - 16px),44svh)}#rules{gap:4px;margin-top:6px}#more{gap:8px}#more figure{padding:6px 6px 8px;gap:4px}#more svg{height:66px}#rules ul{font-size:15px;line-height:1.65}}
 @media (max-height:360px) and (min-aspect-ratio:8/10){#tipStarL{display:none}} /* 桌子太窄，两块并排放不下 */
+@media (min-width:700px) and (min-height:461px){#help #away{right:22px;top:18px;width:60px;height:60px;padding:14px}}
+/* 小手机：给右上角的叉让出一行，图矮一点 */
+@media (max-aspect-ratio:8/10) and (max-height:700px){#help[data-page="2"]{padding-top:46px;gap:0}#more{gap:8px}#more figure{gap:4px;padding:7px 6px}#more svg{height:9svh}#rules{gap:4px;margin-top:6px}}
 @media (max-height:460px){#more{width:min(56vw,190svh);gap:8px;grid-template-columns:repeat(3,1fr)}#more .wide{grid-column:span 2}#more figure{gap:2px;padding:6px}#more svg{height:22svh}#more figcaption{font-size:14px;line-height:1.35}#more figcaption b{font-size:16px}.panel{gap:8px}.panel h2{font-size:30px}.panel :is(button,a){min-height:44px}.panel .num{font-size:44px}.sky{width:104px;height:55px;margin:0}.acts{grid-template-columns:1fr 1fr;gap:10px}.plaque{width:min(640px,100vw - 24px - var(--l) - var(--r));grid-template:auto 1fr auto/1.15fr 1fr;gap:0 28px}.plaque .opts{grid-area:1/1/-1/1}.plaque h2{font-size:28px}.opts>*{height:44px}.opts>:first-child{border:0}.more{border:0;padding:0;align-self:center}.plaque .main{margin:0}#rules{gap:6px}#rules ul{font-size:15px;line-height:1.6}}
 @media (prefers-reduced-motion:reduce){#fall,#zones i{animation:none}.opts i::after{transition:none}}
 </style>
@@ -263,8 +304,8 @@ body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
   <div id="double"><span>加倍</span><i><b id="left"></b></i></div>
   <div id="toast" role="status"></div>
   <div id="zones" role="status"><div id="zoneL"><i></i><b>按左半边</b><span>抬左挡板</span></div><div id="zoneR"><i></i><b>按右半边</b><span>抬右挡板</span></div></div>
-  <div id="gifts" role="status"><p>挑一个，带到这局结束</p><div id="giftL" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><span></span></div><div id="giftR" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><span></span></div></div>
-  <div class="tip" id="tipLaunch"><span class="first"><span class="k"><kbd>空格</kbd> 按住蓄力，松开发射</span><span class="t">按住屏幕蓄力，松开发射</span></span><span class="then">蓄到亮格松手，球进闪的门</span><i id="bar"><i id="mark"></i><i id="power"></i></i></div>
+  <div id="gifts" role="status"><h2>挑一个祝福</h2><p>带到这局结束</p><div id="giftL" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><span></span></div><div id="giftR" role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><span></span></div></div>
+  <div class="tip" id="tipLaunch"><span class="first"><span class="k"><kbd>空格</kbd> 按住蓄力，松手发射</span><span class="t">按住屏幕蓄力，松手发射</span></span><span class="then">蓄到亮格松手，球进闪的门</span><i id="bar"><i id="mark"></i><i id="power"></i></i></div>
   <div class="tip mid" id="tipLeft"><kbd>←</kbd> 左挡板</div>
   <div class="tip mid" id="tipRight">右挡板 <kbd>→</kbd></div>
   <div class="tip mid" id="tipStarL">打中这里</div>
@@ -284,8 +325,8 @@ body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
   </div>
   <nav class="more"><button id="how">玩法</button><button id="again">重新开始</button><a href="https://game.charbos.com/" id="leave">返回首页</a></nav>
   <button class="main" id="resume">继续</button></div></div>
-<div class="panel" id="help" data-page="1" role="dialog" aria-label="玩法"><div id="map"></div><div id="more"></div>
-  <div id="rules"><div class="tabs" role="tablist"><button role="tab" data-to="1" aria-selected="true"><b>怎么过关</b></button><button role="tab" data-to="2" aria-selected="false"><b>怎么多得分</b></button></div><ul><li>第几夜，得分就乘几</li><li>打中流星，帮你点亮一颗星</li><li>球掉下去少一颗，有两颗时都掉才算</li><li class="t">按左半边、右半边抬挡板</li><li class="k"><kbd>←</kbd> <kbd>→</kbd> 抬挡板</li></ul>
+<div class="panel" id="help" data-page="1" role="dialog" aria-label="玩法"><button id="away" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="map"></div><div id="more"></div>
+  <div id="rules"><div class="tabs" role="tablist"><button role="tab" data-to="1" aria-selected="true"><b>怎么过关</b></button><button role="tab" data-to="2" aria-selected="false"><b>怎么多得分</b></button></div><ul><li>第几夜，得分就乘几</li><li>打中流星，帮你点亮一颗星</li><li>球掉下去扣一颗，有两颗时都掉才扣</li><li>发射后 10 秒内掉球，救回来一次</li><li class="t">按左半边、右半边抬挡板</li><li class="k"><kbd>←</kbd> <kbd>→</kbd> 抬挡板</li></ul>
   <button class="main" id="gotit">继续</button></div></div>
 <div class="panel" id="saved" role="dialog" aria-label="上次没打完"><h2>上次没打完</h2><svg class="sky" id="kept" viewBox="0 0 160 84" aria-hidden="true"></svg><div class="num" id="keptScore">0</div><p id="keptAt"></p><div class="acts"><button class="main" id="goOn">接着打</button><button id="anew">重新开始</button></div></div>
 <div class="panel" id="over" role="dialog" aria-label="星沉"><h2>星沉</h2><svg class="sky" id="sunk" viewBox="0 0 160 84" aria-hidden="true"></svg><div class="num" id="final">0</div><p id="reach"></p><p id="best"></p><div class="acts"><button class="main" id="retry">再来一局</button><a href="https://game.charbos.com/" id="exit">返回首页</a></div></div>
@@ -295,11 +336,12 @@ body:has(:is(#paused,#saved,#help).on) #gifts{opacity:0}
     <circle cx="184" cy="12"/><circle cx="178" cy="50"/><circle cx="138" cy="62"/><circle cx="126" cy="36"/><circle cx="88" cy="38"/><circle cx="58" cy="42"/><circle cx="20" cy="74"/>
     <circle id="ninth" cx="92" cy="78" style="opacity:0"/>
   </svg>
-  <h1>坠星</h1><p id="note">北斗九星，今夜缺一</p>
+  <p id="note" role="status">一颗星，在等别的星亮起来</p><button id="reload" hidden>重新加载</button>
 </div>
 <div id="fall"></div>
 <script>
 // 首屏不等主程序：先把掉落的那颗星放到位
+document.getElementById('reload').onclick=function(){location.reload()};
 (function(){var n=document.getElementById('ninth').getBoundingClientRect(),f=document.getElementById('fall');f.style.transform='translate('+(n.left+n.width/2)+'px,'+(n.top+n.height/2)+'px)'})()
 </script>
 <script type="module" src="/src/main.ts"></script>

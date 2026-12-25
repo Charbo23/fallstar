@@ -1,5 +1,6 @@
 // 端到端：真的按键、触摸、切后台、转屏。ENGINE=webkit 换 Safari 内核，SITE=https://… 改测线上。
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { launch, launchWebkit } from './browser.mjs'
 import { serve } from './serve.mjs'
 
@@ -44,7 +45,7 @@ const desktop = async () => {
   await test('电脑：撞亮一颗星，目标计数加一', async () => {
     const live = await g('g.phase'); if (live === 'ready') { await until('g.armed'); await page.keyboard.press('Space', { delay: 40 }); await until('g.phase === "live"') }
     await g('(g.lit.fill(false), Object.assign(g.world.ball, { x: 1.4, y: 11.2, vx: -20, vy: 0 }), 0)'); await until('g.lit[1]')
-    await page.waitForFunction(() => document.getElementById('goalCount').textContent === '1/8', null, { timeout: 3000 }); assert.equal(await tip('tipStarL'), false)
+    await page.waitForFunction(() => { const n = window.fallstar.game.lit.filter(Boolean).length; return n > 0 && document.getElementById('goalCount').textContent === `${n}/8` }, null, { timeout: 3000 }); assert.equal(await tip('tipStarL'), false)
     await g('(g.lit.fill(true), 0)'); await page.waitForTimeout(60); assert.match(await page.locator('#goalText').innerText(), /把球打进中央/); await g('(g.lit.fill(false), 0)')
   })
   await test('电脑：Esc 暂停时球不动，回车继续', async () => {
@@ -60,10 +61,12 @@ const desktop = async () => {
     await page.locator('#ask').click(); await page.waitForTimeout(100)
     assert.deepEqual([await on('help'), await on('paused')], [true, false])
     const a = await at(); await page.waitForTimeout(250); assert.equal(await at(), a)
-    assert.equal(await page.locator('#map .star').count(), 6); assert.match(await page.locator('#help').innerText(), /中央[\s\S]*回弹口[\s\S]*少一颗/)
+    assert.equal(await page.locator('#map .star').count(), 6); assert.match(await page.locator('#help').innerText(), /中央[\s\S]*回弹口[\s\S]*扣一颗/)
     await page.keyboard.press('Escape'); await page.waitForTimeout(100); assert.deepEqual([await on('help'), await on('paused')], [false, false])
     await page.keyboard.press('Escape'); await page.locator('#how').click(); assert.deepEqual([await on('help'), await on('paused')], [true, false])
+    for (const leave of [() => page.keyboard.press('Escape'), () => page.locator('#away').click()]) { await leave(); assert.deepEqual([await on('help'), await on('paused')], [false, true], '从暂停里打开的，退回暂停'); await page.locator('#how').click() }
     await page.keyboard.press('Enter'); await page.waitForTimeout(150); assert.equal(await on('help'), false); assert.notEqual(await at(), a)
+    await page.locator('#ask').click(); await page.locator('#away').click(); assert.deepEqual([await on('help'), await on('paused')], [false, false])
   })
   await test('电脑：说明第二页讲怎么多得分，每样都有图；再打开回到第一页', async () => {
     await page.locator('#ask').click(); await page.locator('[data-to="2"]').click()
@@ -71,18 +74,21 @@ const desktop = async () => {
     assert.match(await page.locator('#more').innerText(), /三道门[\s\S]*挪灯[\s\S]*瞄门[\s\S]*连星[\s\S]*祝福/)
     for (const [width, height] of [[320, 568], [393, 759], [667, 320], [844, 390], [820, 1180], [1280, 720]]) {
       await page.setViewportSize({ width, height }); await page.waitForTimeout(100)
-      for (const to of [1, 2]) { await page.locator(`[data-to="${to}"]`).click(); const r = await page.locator('#help').evaluate((e) => [...e.querySelectorAll('h2,figure,li,.tabs button,#gotit,#map p')].filter((x) => x.getClientRects().length).map((x) => { const b = x.getBoundingClientRect(); return [b.top, b.bottom, b.left, b.right, x.textContent] })); assert.deepEqual(r.filter(([t, b, l, x]) => t < 0 || b > height || l < 0 || x > width).map((x) => x[4]), [], `${width}×${height} 第 ${to} 页出屏`) }
+      for (const to of [1, 2]) { await page.locator(`[data-to="${to}"]`).click(); const r = await page.locator('#help').evaluate((e) => [...e.querySelectorAll('h2,figure,li,.tabs button,#gotit,#away,#map p')].filter((x) => x.getClientRects().length).map((x) => { const b = x.getBoundingClientRect(); return [b.top, b.bottom, b.left, b.right, x.textContent] })); assert.deepEqual(r.filter(([t, b, l, x]) => t < 0 || b > height || l < 0 || x > width).map((x) => x[4]), [], `${width}×${height} 第 ${to} 页出屏`); assert.deepEqual(await page.locator('#help').evaluate((e) => { const a = e.querySelector('#away').getBoundingClientRect(); return [...e.querySelectorAll('figure,.tabs button,#gotit,#map p')].filter((x) => x.getClientRects().length).filter((x) => { const b = x.getBoundingClientRect(); return b.right > a.left && b.left < a.right && b.top < a.bottom && b.bottom > a.top }).map((x) => x.textContent) }), [], `${width}×${height} 第 ${to} 页被叉压住`) }
     }
     await page.setViewportSize({ width: 1280, height: 720 }); await page.locator('#gotit').click(); await page.locator('#ask').click(); assert.equal(await page.locator('#map').isVisible(), true); await page.locator('#gotit').click()
   })
   await test('电脑：三道门全亮，出现加倍和倒计时；第一次发射只教蓄力，之后标出该松手的那一格', async () => {
-    await page.evaluate(() => { const { game: g } = window.fallstar; if (g.phase === 'ready') { g.seated = 9; g.press('plunge'); g.release('plunge') } g.world.advance(.01); g.phase = 'live'; g.aim = -1; g.gates = [true, true, false]; Object.assign(g.world.ball, { x: 5.9, y: 17.7, vx: 0, vy: -4 }) })
-    await until('g.doubleLeft > 0'); await page.waitForTimeout(400); assert.equal(await page.locator('#double').evaluate((e) => getComputedStyle(e).opacity), '1'); assert.match(await page.locator('#toast').innerText(), /^三道门全亮，得分加倍 20 秒$/)
+    await page.evaluate(() => { const { game: g } = window.fallstar; if (g.phase === 'ready') { g.seated = 9; g.press('plunge'); g.release('plunge') } g.world.advance(.01); g.phase = 'live'; g.aim = -1; g.gates = [true, true, false]; Object.assign(g.world.ball, { x: 5.9, y: 17.7, vx: 0, vy: -4 }); 
+      // 从这句话出现到换掉，在页面里量；中间一直有别的话来
+      const t = document.getElementById('toast'); window.told = new Promise((ok) => { let from = 0; const id = setInterval(() => { const on = t.className === 'on' && t.textContent.startsWith('三道门全亮，得分加倍 20 秒'); if (on) { from ||= performance.now(); Object.assign(g.world.ball, { x: 4.6, y: 6.8, vx: 0, vy: 0 }); window.fallstar.ui.toast('别的话') } else if (from) { clearInterval(id); ok(performance.now() - from) } }, 30) }) })
+    await until('g.doubleLeft > 0'); await page.waitForTimeout(400); assert.equal(await page.locator('#double').evaluate((e) => getComputedStyle(e).opacity), '1')
     // 第一次说满 3 秒，中间来的别的话要等着；第二次不再说，看得分旁边那一条
-    assert.equal(await page.evaluate(async () => { const { ui, game: g } = window.fallstar, t = document.getElementById('toast'), t0 = performance.now(); const id = setInterval(() => { Object.assign(g.world.ball, { x: 4.6, y: 6.8, vx: 0, vy: 0 }); ui.toast('别的话') }, 50); while (performance.now() - t0 < 2600 && t.textContent.startsWith('三道门') && t.className === 'on') await new Promise((ok) => setTimeout(ok, 30)); clearInterval(id); return performance.now() - t0 >= 2600 }), true)
+    const told = await page.evaluate(() => window.told); assert.ok(told >= 2600, `只说了 ${Math.round(told)} 毫秒`)
     await page.evaluate(() => { const { ui, game: g } = window.fallstar; ui.toast('空'); ui.held = 0; ui.toast('空'); ui.react({ type: 'double' }, g) }); assert.equal(await page.locator('#toast').innerText(), '空')
-    await page.evaluate(() => { const { game: g, ui } = window.fallstar; g.restart(); g.aim = 2; ui.learned.launch = 0 }); await page.waitForTimeout(100); assert.match(await page.locator('#tipLaunch').innerText(), /按住蓄力/); assert.equal(await page.locator('#mark').isVisible(), false)
-    await page.evaluate(() => { window.fallstar.ui.learned.launch = 1 }); await page.waitForTimeout(100); assert.match(await page.locator('#tipLaunch').innerText(), /亮格/)
+    const says = (re) => page.waitForFunction((t) => new RegExp(t).test(document.getElementById('tipLaunch').innerText), re.source, { timeout: 5000 }) // 忙时一帧要很久，等字真的换了
+    await page.evaluate(() => { const { game: g, ui } = window.fallstar; g.restart(); g.aim = 2; ui.learned.launch = 0 }); await says(/按住蓄力/); assert.equal(await page.locator('#mark').isVisible(), false)
+    await page.evaluate(() => { window.fallstar.ui.learned.launch = 1 }); await says(/亮格/)
     const [bar, mark] = await Promise.all(['#bar', '#mark'].map((s) => page.locator(s).boundingBox())); assert.ok(Math.abs((mark.x - bar.x) / bar.width - .6) < .02)
   })
   let first = ''
@@ -114,14 +120,16 @@ const desktop = async () => {
     for (const id of ['leave', 'exit']) assert.equal(await page.locator(`#${id}`).evaluate((a) => new URL('../', document.baseURI).href === a.href), true)
   })
   await test('电脑：祝福卡片能用鼠标点，边框亮了才收；卡片上不写按哪个键；瞄中两次后力度条不再配字', async () => {
-    await page.evaluate(() => { const { game: g, ui } = window.fallstar; g.gifts = []; g.offer = ['star', 'lamp']; g.dealt = 0; ui.learned.aimed = 0 }); await page.waitForSelector('#gifts.on:not(.open)'); const card = page.locator('#giftR'), r = await card.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2
-    await page.mouse.click(x, y); assert.equal(await g('g.gifts.length'), 0, '边框还没亮就收了'); await page.waitForSelector('#gifts.open', { timeout: 12000 }); assert.deepEqual([await card.evaluate((e) => getComputedStyle(e).cursor), (await page.locator('#gifts').innerText()).match(/按|←|→/)], ['pointer', null])
+    await page.evaluate(() => { const { game: g, ui } = window.fallstar; g.gifts = []; g.offer = ['star', 'lamp']; g.dealt = 0; ui.learned.aimed = 0 }); const card = page.locator('#giftR')
+    // 卡片一出来就点，这时不该收。在页面里当场点，免得忙时点晚了
+    assert.equal(await page.evaluate(() => new Promise((ok) => { const box = document.getElementById('gifts'), id = setInterval(() => { if (box.className !== 'on') return; clearInterval(id); const c = document.getElementById('giftR'), b = c.getBoundingClientRect(), at = { bubbles: true, pointerId: 9, pointerType: 'mouse', button: 0, buttons: 1, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }; c.dispatchEvent(new PointerEvent('pointerdown', at)); c.dispatchEvent(new PointerEvent('pointerup', at)); ok(window.fallstar.game.gifts.length) }, 10) })), 0, '边框还没亮就收了')
+    await page.waitForSelector('#gifts.open', { timeout: 12000 }); const r = await card.boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; assert.deepEqual([await card.evaluate((e) => getComputedStyle(e).cursor), (await page.locator('#gifts').innerText()).match(/按|←|→/)], ['pointer', null])
     await page.mouse.click(x, y); await until('g.gifts[0] === "lamp" && g.gifts.length === 1'); await until('g.armed'); await page.waitForFunction(() => document.getElementById('gifts').className === '')
     const words = () => page.locator('#tipLaunch').innerText(); assert.match(await words(), /亮格/); await page.evaluate(() => { const { game: g, ui } = window.fallstar; for (let i = 0; i < 2; i++) ui.react({ type: 'aimed', x: 4.6, y: 16, points: 1 }, g) }); assert.equal((await words()).trim(), ''); assert.equal(await page.locator('#mark').isVisible(), true)
     await page.evaluate(() => document.querySelectorAll('.float').forEach((e) => e.remove()))
   })
   await test('电脑：只剩一颗星时标出它的位置，撞弹力柱连到第三下才显示连击', async () => {
-    await page.keyboard.press('Space', { delay: 40 }); await until('g.phase === "live"')
+    await until('g.armed'); await page.keyboard.down('Space'); await until('g.charge > 0.3'); await page.keyboard.up('Space'); await until('g.phase === "live"')
     await page.evaluate(() => { const { game: g, ui, view: v } = window.fallstar; window.keep = setInterval(() => Object.assign(g.world.ball, { x: 4.6, y: 9.8, vx: 0, vy: 0 }), 5); g.lit = g.lit.map((_, i) => i !== 4); for (const n of [2, 3, 4]) ui.react({ type: 'bumper', combo: n, points: 50 + n * 50, x: 4.6, y: 13 }, g); window.floats = [...document.querySelectorAll('.float')].map((e) => e.textContent) })
     assert.deepEqual(await page.evaluate(() => window.floats), ['连击4 +250']); await page.waitForFunction(() => document.getElementById('tipLast').classList.contains('on'), null, { timeout: 5000 })
     assert.equal(await page.evaluate(() => window.fallstar.view.figure.material.uniforms.uLast.value), 4, '最后一颗星的箭头要变亮')
@@ -179,7 +187,7 @@ const phone = async () => {
     assert.equal(await g('g.world.flippers[0].held'), true); await touch('pointerup', 2, 90, 600); await until('!g.world.flippers[0].held')
   })
   await test('手机：按住往上滑只是抬挡板，球不受影响', async () => {
-    if (await g('g.phase') === 'ready') { await until('g.armed'); await page.touchscreen.tap(300, 700); await until('g.phase === "live"') }
+    if (await g('g.phase') === 'ready') { await until('g.armed'); await touch('pointerdown', 1, 300, 700); await until('g.charge > 0.3'); await touch('pointerup', 1, 300, 700); await until('g.phase === "live"') } // 按住再松：刚掉球就快速一点，会被当成连拍不发球
     await g('(Object.assign(g.world.ball, { x: 4.6, y: 9.7, vx: 0, vy: 0 }), 0)')
     await touch('pointerdown', 1, 60, 700); await touch('pointermove', 1, 100, 610); await page.waitForFunction(() => window.fallstar.input.queue.length === 0)
     assert.ok(Math.abs(await g('g.world.ball.vx')) < 1); assert.equal(await g('g.world.flippers[0].held'), true); await touch('pointerup', 1, 100, 610)
@@ -190,14 +198,14 @@ const phone = async () => {
     assert.deepEqual(seen, ['effects', 'off', 'music', 'all']); await page.locator('#resume').tap()
   })
   await test('手机：过夜时点左半屏挑左边的祝福；没挑就一直等', async () => {
-    if (await g('g.phase') === 'ready') { await until('g.armed'); await page.touchscreen.tap(300, 700); await until('g.phase === "live"') }
+    if (await g('g.phase') === 'ready') { await until('g.armed'); await touch('pointerdown', 1, 300, 700); await until('g.charge > 0.3'); await touch('pointerup', 1, 300, 700); await until('g.phase === "live"') } // 按住再松：刚掉球就快速一点，会被当成连拍不发球
     await g('(g.releaseAll(), g.lit.fill(true), Object.assign(g.world.ball, { x: 4.6, y: 9.3, vx: 0, vy: -8 }), 0)'); await until('g.phase === "home"'); await page.waitForFunction(() => window.fallstar.game.pickable, null, { timeout: 15000 }); await page.waitForTimeout(600)
     assert.deepEqual([await g('g.phase'), await g('g.night')], ['home', 1]); const want = await g('g.offer[0]'); await page.touchscreen.tap(80, 420); await until('g.night === 2'); assert.deepEqual(await g('g.gifts'), [want])
   })
   await test('手机：转成横屏后画布铺满', async () => {
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForFunction(() => { const c = document.getElementById('c'); return Math.abs(c.width / c.height - 844 / 390) < .02 }, null, { timeout: 5000 }).catch(() => {})
-    const s = await page.evaluate(() => { const c = document.getElementById('c'); return [c.clientWidth, c.clientHeight, +(c.width / c.height).toFixed(2)] })
-    assert.deepEqual(s, [844, 390, 2.16])
+    const s = await page.evaluate(() => { const c = document.getElementById('c'); return [c.clientWidth, c.clientHeight, c.width / c.height] })
+    assert.deepEqual(s.slice(0, 2), [844, 390]); assert.ok(Math.abs(s[2] - 844 / 390) < .02, `画布比例 ${s[2]}`) // 忙时会自动降清晰度，取整后比例差一点点
   })
   await test('手机：切到后台自动暂停', async () => {
     await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) })
@@ -205,7 +213,7 @@ const phone = async () => {
   })
   await test('手机：按钮够大，页面不能滚动', async () => {
     await page.locator('#how').click()
-    for (const id of ['pause', 'ask', 'gotit', 'how', 'resume', 'again', 'shut', 'leave']) { const b = await page.locator(`#${id}`).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44, `${id} ${b.width}×${b.height}`) }
+    for (const id of ['pause', 'ask', 'gotit', 'away', 'how', 'resume', 'again', 'shut', 'leave']) { const b = await page.locator(`#${id}`).boundingBox(); assert.ok(b.width >= 44 && b.height >= 44, `${id} ${b.width}×${b.height}`) }
     assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true)
   })
   await test('手机：没有报错', () => assert.deepEqual(errors, []))
@@ -246,6 +254,54 @@ const saved = async () => {
     await page.touchscreen.tap(280, 300); await until('g.phase === "live"')
   })
   await test('进度：没有报错', () => assert.deepEqual(errors, []))
+}
+/** 所有祝福和局内提示的字，逐条摆出来量。手机和微信能把字号调大，所以放大六成也不能冲出卡片。 */
+const SCREENS = [[320, 568], [360, 640], [393, 759], [430, 932], [568, 320], [844, 390], [768, 1024], [820, 1180], [1280, 720], [1440, 810]]
+/** 提示直接从源码里取，以后加了新的不会漏查；里面的变量换成最长的值。 */
+const tips = () => {
+  const lines = readFileSync(new URL('../src/ui.ts', import.meta.url), 'utf8').split('\n'), from = lines.findIndex((l) => l.startsWith('const NEWS')), to = lines.findIndex((l, i) => i > from && l.includes('}'))
+  const text = [...lines.slice(from, to + 1), ...lines.filter((l) => /\b(toast|hold)\(/.test(l) && !l.trim().startsWith('//'))].join('\n')
+  return [...text.matchAll(/'([^'\n]*[\u4e00-\u9fff][^'\n]*)'|`([^`\n]*[\u4e00-\u9fff][^`\n]*|\$\{name\}[^`\n]*)`/g)].map((m) => m[1] ?? m[2]).map((t) => t.replace('${name}', '螺钿夜光').replace('${game.night}', '15').replace('${game.balls}', '3').replace('${game.doubleTime}', '30'))
+}
+const texts = async () => {
+  const { page, errors, until } = await open({ viewport: { width: 393, height: 759 }, isMobile: true, hasTouch: true }, () => localStorage.setItem('fallstar:learned', '{"zoneL":1,"zoneR":1}'))
+  await page.evaluate(() => { const { game: g } = window.fallstar; g.phase = 'live'; g.lit.fill(true); Object.assign(g.world.ball, { x: 4.6, y: 9.3, vx: 0, vy: -8 }) }); await until('g.pickable'); await page.locator('#pause').click()
+  const bad = { cards: [], tips: [] }, all = tips()
+  for (const [width, height] of SCREENS) {
+    await page.setViewportSize({ width, height })
+    const got = await page.evaluate((all) => {
+      const { ui, game: g } = window.fallstar, cards = [], tips = [], here = `${innerWidth}×${innerHeight}`, parts = [...document.querySelectorAll('#gifts :is(b,span)')], toast = document.getElementById('toast')
+      const lines = (e) => { const r = document.createRange(), out = []; r.selectNodeContents(e); for (const b of r.getClientRects()) if (b.width > 1) { const l = out.find((o) => Math.abs(o.top - b.top) < 8); if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right) } else out.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom }) } return out }
+      const scale = (e, big) => { document.getElementById('gifts').style.removeProperty('--k'); e.style.fontSize = ''; if (big > 1) e.style.fontSize = `calc(${parseFloat(getComputedStyle(e).fontSize) * big}px * var(--k, 1))` }
+      for (const big of [1, 1.3, 1.6]) {
+        parts.forEach((e) => scale(e, big))
+        for (const pair of [['guard', 'lamp'], ['meteor', 'steady'], ['star', 'double']]) {
+          g.offer = pair; ui.dealt = ''; ui.gifts(g)
+          for (const e of parts) {
+            const c = e.parentElement.getBoundingClientRect(), l = lines(e), size = parseFloat(getComputedStyle(e).fontSize), nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), zoom = c.width / e.parentElement.offsetWidth
+            const why = c.left < 0 || c.right > innerWidth || c.bottom > innerHeight || l.some((b) => b.left < c.left || b.right > c.right || b.bottom > c.bottom - 4) ? '冲出' : l.some((b) => b.left < c.left + 7.5 || b.right > c.right - 7.5) ? '贴边' : l.length > 1 && l.at(-1).right - l.at(-1).left < size * 2.5 * zoom ? '末行只剩一两个字' : (() => { while (nodes.nextNode()) if (lines(nodes.currentNode).length > 1) return true })() ? '从词中间断开' : ''
+            if (why) cards.push(`${here} 字号×${big}「${e.parentElement.querySelector('b').textContent}」${e.textContent} ${why}`)
+          }
+        }
+      }
+      parts.forEach((e) => scale(e, 1))
+      { // 漆盘不压住按钮和还看得见的信息
+        const p = document.getElementById('gifts').getBoundingClientRect(); if (p.left < 0 || p.right > innerWidth || p.top < 0 || p.bottom > innerHeight) cards.push(`${here} 漆盘出屏`)
+        for (const id of ['pause', 'ask', 'points', 'meta']) { const e = document.getElementById(id), b = e.getBoundingClientRect(), box = e.closest('#score') ?? e, hidden = innerHeight <= 460 && box.matches('#score,#meta'); if (!hidden && Math.min(p.right, b.right) - Math.max(p.left, b.left) > 1 && Math.min(p.bottom, b.bottom) - Math.max(p.top, b.top) > 1) cards.push(`${here} 漆盘压住 #${id}`) }
+      }
+      const near = ['points', 'meta', 'ask', 'pause'].map((id) => document.getElementById(id).getBoundingClientRect())
+      for (const text of all) {
+        ui.held = 0; ui.toast(text, text === '九星归位'); const l = lines(toast), size = parseFloat(getComputedStyle(toast).fontSize), last = l.at(-1)
+        const why = l.some((b) => b.left < 4 || b.right > innerWidth - 4 || b.top < 0 || b.bottom > innerHeight) ? '出屏' : l.some((b) => near.some((n) => Math.min(b.right, n.right) - Math.max(b.left, n.left) > 1 && Math.min(b.bottom, n.bottom) - Math.max(b.top, n.top) > 2)) ? '压住别的' : l.length > 2 ? `折成 ${l.length} 行` : l.length > 1 && last.right - last.left < size * 2.5 ? '最后一行只剩一两个字' : ''
+        if (why) tips.push(`${here}「${text}」${why}`)
+      }
+      return { cards, tips }
+    }, all)
+    bad.cards.push(...got.cards); bad.tips.push(...got.tips)
+  }
+  await test('文字：六种祝福在各种屏幕上不冲出、不贴边、不断坏，字号放大六成也一样', () => assert.equal(bad.cards.length, 0, `${bad.cards.length} 处：${bad.cards.join('；')}`))
+  await test(`文字：${all.length} 句局内提示在各种屏幕上都不出屏、不压住别的、最多两行`, () => { assert.ok(all.length > 9, `只取到 ${all.length} 句`); assert.equal(bad.tips.length, 0, `${bad.tips.length} 处：${bad.tips.join('；')}`) })
+  await test('文字：没有报错', () => assert.deepEqual(errors, []))
 }
 /** iPhone 静音时要声明成媒体播放才有声音。这个接口只有 Safari 有，用假的代替，查的是什么时候设、什么时候收回。 */
 const silent = async () => {
@@ -326,7 +382,7 @@ const options = async () => {
   })
 }
 // ONLY=options,music 只跑这几组
-const GROUPS = { desktop, phone, saved, silent, music, options }, want = process.env.ONLY?.split(',')
+const GROUPS = { desktop, phone, saved, texts, silent, music, options }, want = process.env.ONLY?.split(',')
 await Promise.all(Object.entries(GROUPS).filter(([k]) => !want || want.includes(k)).map(([, f]) => f()))
 console.log(`${safari ? 'Safari 内核' : 'Chromium'}\n${results.join('\n')}`)
 process.exit(process.exitCode ?? 0)

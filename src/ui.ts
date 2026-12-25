@@ -30,17 +30,19 @@ function dipper(id: string) {
 
 /** 新东西第一次用得上时说的一句话。排队一条条说，不会同时出现两条。 */
 const NEWS = {
-  chain: '先打闪的那颗，更值钱', gate: '三道门全亮，得分加倍', shift: '按挡板，把亮灯挪开',
+  chain: '先打闪的星，得分更高', gate: '三道门全亮，得分加倍', shift: '门亮过了，抬挡板把灯挪走',
   twin: '两颗都掉了，才扣一颗球', meteor: '打中流星，点亮一颗星' }
 
+/** 按逗号分成几段，只在段和段之间换行。 */
+export const breaks = (text: string) => text.split(/(?<=，)/).map((t) => `<i>${t}</i>`).join('')
 /** 祝福的名字、作用和图标（24 见方的线条）。 */
 export const GIFT_TEXT: Record<GiftId, { name: string; text: string; icon: string }> = {
-  guard: { name: '护球', text: '发射后，更久不怕掉球', icon: 'M4 12a8 8 0 0 0 16 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v3' },
-  lamp: { name: '留灯', text: '三道门全亮后，留一盏', icon: 'M9 3h6M8 6h8l2 5l-2 6H8l-2-6ZM10 20h4M12 9v5' },
+  guard: { name: '护球', text: '救球的时间，多 8 秒', icon: 'M4 12a8 8 0 0 0 16 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2v3' },
+  lamp: { name: '留灯', text: '三道门全亮后，还亮一道', icon: 'M9 3h6M8 6h8l2 5l-2 6H8l-2-6ZM10 20h4M12 9v5' },
   meteor: { name: '流星雨', text: '每夜有流星，打中点亮一颗星', icon: 'M3 21L11 13M7 21L13 15M3 17L9 11M16 3l1.4 4.1L21.5 8.5l-4.1 1.4L16 14l-1.4-4.1L10.5 8.5l4.1-1.4Z' },
   steady: { name: '稳手', text: '打偏一点，也能打中', icon: 'M12 2v5M12 17v5M2 12h5M17 12h5M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0' },
   star: { name: '先亮一颗', text: '每夜开始，已亮一颗星', icon: 'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6Z' },
-  double: { name: '长加倍', text: '三道门的加倍，多 10 秒', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 6v6l4 3' },
+  double: { name: '长加倍', text: '加倍的时间，多 10 秒', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 6v6l4 3' },
 }
 
 export class UI {
@@ -128,8 +130,15 @@ export class UI {
   private gifts(game: Game) {
     const want = game.offer && game.dealt > 0 ? (game.pickable ? 'on open' : 'on') : ''
     if (want === this.dealt || (!want && this.dealt === 'picked')) return
-    if (want && !this.dealt) game.offer!.forEach((id, i) => { const c = $(i ? 'giftR' : 'giftL'), g = GIFT_TEXT[id]; c.querySelector('path')!.setAttribute('d', g.icon); c.querySelector('b')!.textContent = g.name; c.querySelector('span')!.textContent = g.text; c.classList.remove('picked') })
-    this.dealt = want; $('gifts').className = want
+    if (want && !this.dealt) game.offer!.forEach((id, i) => { const c = $(i ? 'giftR' : 'giftL'), g = GIFT_TEXT[id]; c.querySelector('path')!.setAttribute('d', g.icon); c.querySelector('b')!.textContent = g.name; c.querySelector('span')!.innerHTML = breaks(g.text); c.classList.remove('picked') })
+    const fresh = want && !this.dealt; this.dealt = want; $('gifts').className = want; if (fresh) this.fit()
+  }
+
+  /** 手机和微信能把字号调大。祝福的字跟着放大，放不下时收到刚好放下，不从词中间断开。 */
+  fit() {
+    const box = $('gifts'); box.style.removeProperty('--k'); let k = 1
+    for (const c of [$('giftL'), $('giftR')]) { const s = getComputedStyle(c), room = c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); for (const w of c.querySelectorAll<HTMLElement>('b,i')) k = Math.min(k, room / w.offsetWidth) }
+    if (k < 1) box.style.setProperty('--k', (Math.floor(k * 100) / 100).toString())
   }
 
   private goal(game: Game) {
@@ -209,7 +218,7 @@ export class UI {
         break
       case 'home': this.learn('home'); this.float(e); this.toast('九星归位', true, game.offer ? 700 : 2400); break
       case 'gift': $(e.index ? 'giftR' : 'giftL').classList.add('picked'); $('gifts').className = 'chosen'; this.dealt = 'picked'; setTimeout(() => { if (this.dealt === 'picked') { this.dealt = ''; $('gifts').className = '' } }, 600); break
-      case 'save': this.toast('球救回来了'); break
+      case 'save': this.toast('球救回来了，重新发射'); break
       case 'drain': this.balls(game); if (game.balls) this.toast(`还剩 ${game.balls} 球`); break
     }
   }

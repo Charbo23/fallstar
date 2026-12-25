@@ -1,4 +1,4 @@
-// 自动试玩并查界面：node scripts/walk.mjs [秒数] [设备…]。查文字重叠、出屏、折行后只剩一两个字、同时出现两条提示、压到按钮。
+// 自动试玩并查界面：node scripts/walk.mjs [秒数] [设备…]。查文字重叠、出屏、冲出卡片、折行后只剩一两个字、同时出现两条提示、压到按钮。
 // BREAK=1 故意把加倍标记挪到得分上，确认查得出来。
 import { launch } from './browser.mjs'
 import { serve } from './serve.mjs'
@@ -15,13 +15,14 @@ function walk({ secs, touch }) {
   const lines = (e) => { const r = document.createRange(); r.selectNodeContents(e); const tops = []; for (const b of r.getClientRects()) if (b.width > 1) { const l = tops.find((t) => Math.abs(t.top - b.top) < 8); if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.bottom = Math.max(l.bottom, b.bottom) } else tops.push({ top: b.top, bottom: b.bottom, left: b.left, right: b.right }) } return tops }
   const check = () => {
     const at = (s) => [...document.querySelectorAll(s)].filter(shown)
-    const parts = [...at('#points'), ...at('#meta'), ...at('#goalText'), ...at('#goalCount'), ...at('#double'), ...at('#toast'), ...at('.tip'), ...at('#gifts p'), ...at('#gifts b'), ...at('#gifts span'), ...at('#zones b'), ...at('#pause'), ...at('#ask')].filter((e) => e.textContent.trim() || e.matches('button'))
+    const parts = [...at('#points'), ...at('#meta'), ...at('#goalText'), ...at('#goalCount'), ...at('#double'), ...at('#toast'), ...at('.tip'), ...at('#gifts h2'), ...at('#gifts p'), ...at('#gifts b'), ...at('#gifts span'), ...at('#zones b'), ...at('#pause'), ...at('#ask')].filter((e) => e.textContent.trim() || e.matches('button'))
     const box = parts.map((e) => { if (e.matches('button,.tip')) { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom } } const l = lines(e); return { left: Math.min(...l.map((x) => x.left)), right: Math.max(...l.map((x) => x.right)), top: Math.min(...l.map((x) => x.top)) + 2, bottom: Math.max(...l.map((x) => x.bottom)) - 2 } })
     parts.forEach((e, i) => {
       const b = box[i], name = e.matches('.tip,#toast') ? `「${e.innerText.trim()}」` : e.id ? `#${e.id}` : `「${e.innerText.trim()}」`
       if (e.matches('.tip,#toast,#gifts b')) seen.add(e.innerText.trim())
       if (b.left < 0 || b.top < 0 || b.right > innerWidth + 0.5 || b.bottom > innerHeight + 0.5) note(`${name} 出屏`)
       if (e.matches('#toast,.tip,#gifts span')) { const l = lines(e); if (l.length > 1) { const last = l.at(-1), size = parseFloat(getComputedStyle(e).fontSize); if (last.right - last.left < size * 2.5 && !e.querySelector('i')) note(`${name} 最后一行只剩一两个字`) } }
+      const card = e.closest('#gifts div'); if (card) { const c = card.getBoundingClientRect(); if (b.left < c.left + 4 || b.right > c.right - 4 || b.bottom > c.bottom - 4) note(`${name} 冲出卡片`) }
       parts.slice(i + 1).forEach((f, j) => { const c = box[i + 1 + j]; if (Math.min(b.right, c.right) - Math.max(b.left, c.left) > 1 && Math.min(b.bottom, c.bottom) - Math.max(b.top, c.top) > 1) note(`${name} 压住 ${f.matches('.tip,#toast') ? `「${f.innerText.trim()}」` : f.id ? `#${f.id}` : `「${f.innerText.trim()}」`}`) })
     })
     if (ui.telling > 4.5 && parts.some((e) => e.matches('.tip') && e.id !== 'tipLaunch')) note('一句话说明和桌上的提示同时出现')

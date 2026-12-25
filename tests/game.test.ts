@@ -88,7 +88,7 @@ describe('掉球', () => {
     drain(g); expect(g.balls).toBe(3); expect(g.phase).toBe('ready'); expect(g.world.ball.x).toBeCloseTo(LAUNCH.x, 1)
     for (const left of [2, 1, 0]) {
       launch(g)
-      for (let t = 0; t < pace(1).save + 1; t++) { put(g, 4.6, 9); g.advance(1 / 4); put(g, 4.6, 9); g.advance(3 / 4) }
+      for (let t = 0; t < RULES.save + 1; t++) { put(g, 4.6, 9); g.advance(1 / 4); put(g, 4.6, 9); g.advance(3 / 4) }
       drain(g); expect(g.balls).toBe(left)
     }
     expect(g.phase).toBe('over')

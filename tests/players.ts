@@ -36,7 +36,7 @@ export function playGame(skill: Skill, seed: number, maxSeconds = 900, tricks = 
       g.advance(tricks.aim ? Math.max(0.01, (a + b) / 2 * RULES.chargeSeconds + gauss() * ERROR[skill]) : rnd() * 0.9); g.release('plunge') }
     // 挑祝福：gift 指定只带哪一个（'none' 是都不带），没指定就随便挑
     if (g.pickable) {
-      if (gift) { g.offer = null; g.gifts = gift === 'none' ? [] : [gift] } else { g.releaseAll(); hold.left = hold.right = 0; const s: Side = rnd() < 0.5 ? 'left' : 'right'; g.press(s); hold[s] = 0.1 }
+      if (gift) { if (gift === 'none' || g.gifts.length) g.offer = null; else { g.offer = [gift, gift]; g.press('left'); hold.left = 0.1 } } else { g.releaseAll(); hold.left = hold.right = 0; const s: Side = rnd() < 0.5 ? 'left' : 'right'; g.press(s); hold[s] = 0.1 }
     }
     // 球在顶部：看它要落进哪道门，把空着的那道挪过去。每 0.18 秒最多按一下
     const top = g.world.ball
@@ -95,6 +95,6 @@ export function report(skill: Skill, games: number, tricks?: Tricks, from = 0) {
   const sum = (f: (x: (typeof r)[number]) => number) => r.reduce((n, x) => n + f(x), 0)
   return {
     skill, 局长秒: Math.round(mid((x) => x.time)), 得分: mid((x) => x.score), 点星: mid((x) => x.stars), 每分钟点星: +(sum((x) => x.stars) / sum((x) => x.time) * 60).toFixed(1),
-    到第几夜: mid((x) => x.night), 过第一夜: Math.round(r.filter((x) => x.night > 1).length / games * 100), 每分钟碰不到就掉: +(sum((x) => x.hopeless) / sum((x) => x.time) * 60).toFixed(2), 出手命中率: Math.round(sum((x) => x.hits) / sum((x) => x.shots) * 100), 侧道: sum((x) => x.where.侧道), 中间: sum((x) => x.where.中间), 每分钟过门: +(sum((x) => x.gates) / sum((x) => x.time) * 60).toFixed(1), 每局加倍: +(sum((x) => x.doubled) / games).toFixed(1), 瞄中: Math.round(sum((x) => x.aimed) / sum((x) => x.launches) * 100), 连上: Math.round(sum((x) => x.linked) / sum((x) => x.stars) * 100), 平均分: Math.round(sum((x) => x.score) / games), 每分钟净分: Math.round(sum((x) => x.plain) / sum((x) => x.time) * 60), 最长静止: +Math.max(...r.map((x) => x.longestStill)).toFixed(1),
+    到第几夜: mid((x) => x.night), 平均夜: +(sum((x) => x.night) / games).toFixed(2), 过第一夜: Math.round(r.filter((x) => x.night > 1).length / games * 100), 每分钟碰不到就掉: +(sum((x) => x.hopeless) / sum((x) => x.time) * 60).toFixed(2), 出手命中率: Math.round(sum((x) => x.hits) / sum((x) => x.shots) * 100), 侧道: sum((x) => x.where.侧道), 中间: sum((x) => x.where.中间), 每分钟过门: +(sum((x) => x.gates) / sum((x) => x.time) * 60).toFixed(1), 每局加倍: +(sum((x) => x.doubled) / games).toFixed(1), 瞄中: Math.round(sum((x) => x.aimed) / sum((x) => x.launches) * 100), 连上: Math.round(sum((x) => x.linked) / sum((x) => x.stars) * 100), 平均分: Math.round(sum((x) => x.score) / games), 每分钟净分: Math.round(sum((x) => x.plain) / sum((x) => x.time) * 60), 最长静止: +Math.max(...r.map((x) => x.longestStill)).toFixed(1),
   }
 }

@@ -194,13 +194,19 @@ export class View {
     this.trails = [new Trail(streak), new Trail(streak)]
     for (const t of this.trails) this.scene.add(t.mesh)
 
-    // 流星：头上一点星芒，后面一条渐淡的尾巴。平躺在桌面上方，朝着飞的方向
-    const sky = new THREE.PlaneGeometry(4.2, 1.4); sky.rotateX(-Math.PI / 2)
-    this.meteor = new THREE.Mesh(sky, add(uvVert, `varying vec2 vUv; uniform float uShow;
-      void main() { T = uTurnK; vec2 p = vec2((vUv.x - .82) * 4.2, (vUv.y - .5) * 1.4) / .42; float d = length(p), a = atan(p.y, p.x);
-        float tail = step(p.x, 0.) * exp(p.x * .42) * glow(p.y * (1. - p.x * .16), 6.);
-        float ray = pow(abs(cos(a * 2.)), 10.) * glow(d, 1.6);
-        gl_FragColor = vec4(PAL(uStar) * (glow(d, 7.) * .3 + ray * .17 + tail * .26) * uShow * smoothstep(0., .1, vUv.x), 0.); }`, { uShow: { value: 0 } }))
+    // 流星：实心的头，从中间往外渐淡；尾巴从头里长出来，越往后越细。两样都转向镜头，从低处看也不会压扁
+    const sky = new THREE.PlaneGeometry(4.2, 1.4), show = { value: 0 }
+    this.meteor = new THREE.Mesh(sky, add(`varying vec2 vUv; void main() { vUv = uv;
+        vec3 o = (modelMatrix * vec4(position.x, 0., 0., 1.)).xyz, along = modelMatrix[0].xyz;
+        o += normalize(cross(along, cameraPosition - o)) * position.y * length(along); gl_Position = projectionMatrix * viewMatrix * vec4(o, 1.); }`, `varying vec2 vUv; uniform float uShow;
+      void main() { T = uTurnK; float x = (vUv.x - .82) * 4.2, y = (vUv.y - .5) * 1.4, back = clamp(-x / 3.2, 0., 1.), w = mix(.11, .012, sqrt(back));
+        float tail = (1. - smoothstep(-.08, .06, x)) * pow(1. - back, 2.2) * exp(-y * y / (w * w));
+        gl_FragColor = vec4(PAL(uStar) * vec3(1., .86, .62) * tail * .5 * uShow, 0.); }`, { uShow: show }))
+    const head = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), add(`varying vec2 vUv; void main() { vUv = uv;
+        gl_Position = projectionMatrix * (viewMatrix * vec4(modelMatrix[3].xyz, 1.) + vec4(position.xy * length(modelMatrix[0].xyz), 0., 0.)); }`, `varying vec2 vUv; uniform float uShow;
+      void main() { T = uTurnK; float d = length((vUv - .5) * 1.5);
+        gl_FragColor = vec4(PAL(uStar) * ((1. - smoothstep(.05, .155, d)) * 1.1 + exp(-d * d * 24.) * .3 * vec3(1., .8, .52)) * (1. - smoothstep(.5, .75, d)) * uShow, 0.); }`, { uShow: show }))
+    this.meteor.material.side = THREE.DoubleSide; head.position.x = 4.2 * 0.32; head.renderOrder = 4; head.frustumCulled = this.meteor.frustumCulled = false; this.meteor.add(head)
     this.meteor.renderOrder = 4; this.scene.add(this.meteor)
 
     const sg = new THREE.BufferGeometry()

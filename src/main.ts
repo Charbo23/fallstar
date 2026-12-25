@@ -42,7 +42,7 @@ let stage = 0
 let lightAt = 0
 /** 每完成一步亮一颗星。加载很快时隔 0.1 秒亮一颗，否则动画一闪就没了；加载慢时不额外等。 */
 async function progress() {
-  stage++; performance.mark(`fallstar-stage-${stage}`)
+  stage++; performance.mark(`fallstar-stage-${stage}`); if (stage === 1) loading.say('星星正在一颗颗亮起来')
   const k = Math.min(TOTAL, stage), now = performance.now(), wait = Math.max(0, lightAt - now)
   lightAt = now + wait + 100
   setTimeout(() => {
@@ -54,7 +54,7 @@ async function progress() {
 
 async function start() {
   sound.prepare()
-  try { view = new View(canvas, quality) } catch { fail('这个浏览器不支持 WebGL 2，请换用新版 Chrome 或 Safari。'); return }
+  try { view = new View(canvas, quality) } catch { fail('这个浏览器画不了 3D，换系统浏览器试试', true); return } // 重新加载也没用，不放按钮
   view.calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   await Promise.race([document.fonts.load('30px fs-title', '角'), new Promise((ok) => setTimeout(ok, 2500))]).catch(() => {}) // 桌面上的字要用它画
   await view.build(progress)
@@ -62,7 +62,7 @@ async function start() {
   if (level >= 3) view.setMirror(false)
   resize()
   view.update(game, 0.001); view.render() // 第一帧在加载层后面画完，避免露出卡顿
-  await progress()
+  await progress(); loading.say('缺的那颗，正要落下来'); loading.done()
   await new Promise((ok) => setTimeout(ok, Math.max(0, lightAt - performance.now()) + 100))
   $('load').classList.add('done'); skin(game.night)
   const at = view.ballOnScreen(game), fall = $('fall'), from = new DOMMatrix(getComputedStyle(fall).transform)
@@ -79,7 +79,9 @@ async function start() {
   setTimeout(() => $('load').remove(), 1400)
   performance.mark('fallstar-ready')
 }
-function fail(text: string) { prelude.loading = false; prelude.hush(); $('note').textContent = text; $('fall').remove() }
+/** 加载画面那行字，在 index.html 里：慢了、主程序没下来，也由那边说。 */
+declare const loading: { say(text: string): void; fail(text: string, once?: boolean): void; done(): void }
+function fail(text: string, once = false) { prelude.loading = false; prelude.hush(); loading.fail(text, once) }
 
 // ---------- 界面 ----------
 function react(e: GameEvent) {
@@ -113,8 +115,9 @@ function again() {
   skin(1); ui.reset(game); unfocus(); opening = true
 }
 /** 玩法面板：打开就暂停，从暂停面板也能进。 */
+let within = false // 说明是从暂停里打开的
 function help() {
-  setPaused(true, 'help')
+  within = paused; setPaused(true, 'help')
   if (!paused) return
   if (!$('map').firstChild) drawHelp($('map'))
   drawMore($('more'), game)
@@ -127,6 +130,9 @@ for (const b of document.querySelectorAll<HTMLElement>('.tabs button')) b.onclic
 $('pause').onclick = () => setPaused(true)
 $('ask').onclick = $('how').onclick = help
 $('gotit').onclick = $('resume').onclick = $('shut').onclick = () => { sound.unlock(); setPaused(false) }
+/** 叉和 Esc：退回上一层。从暂停里打开的说明回到暂停，其余回到游戏。 */
+function back() { sound.unlock(); if (within && $('help').classList.contains('on')) { within = false; show('paused') } else setPaused(false) }
+$('away').onclick = back
 $('goOn').onclick = () => { sound.unlock(); setPaused(false); if (game.night > 1) ui.dusk(game, themeName(game.night)) }
 $('again').onclick = $('anew').onclick = () => { sound.unlock(); again(); setPaused(false) }
 $('retry').onclick = () => { sound.unlock(); again() }
@@ -152,7 +158,7 @@ $('buzz').onchange = () => { haptics.on = box('buzz').checked; store.set('buzz',
 
 addEventListener('keydown', (e) => {
   if (e.repeat) return
-  if (e.code === 'Escape' || e.code === 'KeyP') setPaused(!paused)
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (paused) back(); else setPaused(true) }
   if (e.code === 'KeyM') { sound.unlock(); setSound(sound.mode === 'off' ? loud : 'off') }
 })
 document.addEventListener('visibilitychange', () => {
@@ -164,6 +170,7 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setPaus
 canvas.addEventListener('webglcontextrestored', () => location.reload())
 
 function resize() {
+  if (game.offer) ui.fit()
   const dpr = Math.min(devicePixelRatio || 1, 2)
   view.resize(innerWidth, innerHeight, dpr * SCALES[level]!)
   if (paused) { view.update(game, 0.001); view.render() }
@@ -223,4 +230,4 @@ for (const type of ['pointerup', 'click', 'keydown']) addEventListener(type, () 
   if (prelude.loading && prelude.allowed) { prelude.play(); claim(true); void prelude.ctx?.resume() }
 })
 Object.assign(window, { fallstar: { game, ui, stats, input, sound, prelude, haptics, get view() { return view } } })
-void start()
+start().catch((e: unknown) => { console.error(e); fail('没有加载完，再试一次') })

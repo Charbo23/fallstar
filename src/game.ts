@@ -6,6 +6,7 @@ export type Side = 'left' | 'right'
 export type Control = Side | 'plunge'
 export const RULES = {
   balls: 3, homeSeconds: 2.6, chargeSeconds: 0.9,
+  save: 10, // 发射后这么多秒以内掉球，还回来，每颗球一次。每夜一样长
   star: 500, starAgain: 100, bumper: 100, sling: 20, home: 5000, wish: 2000,
   combo: 50, comboSeconds: 1.4, comboMax: 8, // 弹力柱每多连一下加多少；隔多久算断；连到第几下封顶
   gate: 200, aimed: [2000, 3000, 5000], doubleSeconds: 20, // 落过一道门；发射时瞄准的三道门；三道全亮后加倍多久
@@ -28,7 +29,6 @@ export const pace = (night: number) => {
     gravity: 1 + 0.38 * k, // 球速
     aim: (8 - 5 * k) * DEG, // 辅助瞄准的角度
     recharge: 3 + 17 * k, // 回弹充能，秒
-    save: 15 - 10 * k, // 发射后的保球时间，秒
     bonus: night <= 4 ? 1 : 0, // 进入这一夜时补几颗球
   }
 }
@@ -180,7 +180,7 @@ export class Game {
     }
   }
 
-  private get saveTime() { return pace(this.night).save + (this.has('guard') ? GIFT.guard : 0) }
+  private get saveTime() { return RULES.save + (this.has('guard') ? GIFT.guard : 0) }
   get doubleTime() { return RULES.doubleSeconds + (this.has('double') ? GIFT.double : 0) }
 
   /** 归位时从没挑过的里面摆两个。按得分算，同样的局面给的一样。 */
