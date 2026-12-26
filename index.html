@@ -323,13 +323,13 @@ body:has(:is(#paused,#saved,#help).on) #hud::before{opacity:0}
     <label id="buzzRow"><span>震动</span><input type="checkbox" switch id="buzz"><i></i></label>
     <div role="radiogroup" aria-label="画质"><span>画质</span><div class="pick"><label><input type="radio" name="quality" value="auto"><b>自动</b></label><label><input type="radio" name="quality" value="low"><b>流畅</b></label><label><input type="radio" name="quality" value="mid"><b>均衡</b></label><label><input type="radio" name="quality" value="high"><b>精致</b></label></div></div>
   </div>
-  <nav class="more"><button id="how">玩法</button><button id="again">重新开始</button><a href="https://game.charbos.com/" id="leave">返回首页</a></nav>
+  <nav class="more"><button id="how">玩法</button><button id="again">重新开始</button><a href="https://spark.charbos.com/" id="leave">返回首页</a></nav>
   <button class="main" id="resume">继续</button></div></div>
 <div class="panel" id="help" data-page="1" role="dialog" aria-label="玩法"><button id="away" aria-label="关闭" title="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="map"></div><div id="more"></div>
   <div id="rules"><div class="tabs" role="tablist"><button role="tab" data-to="1" aria-selected="true"><b>怎么过关</b></button><button role="tab" data-to="2" aria-selected="false"><b>怎么多得分</b></button></div><ul><li>第几夜，得分就乘几</li><li>打中流星，帮你点亮一颗星</li><li>球掉下去扣一颗，有两颗时都掉才扣</li><li>刚发射就掉的球，救回来一次</li><li>第一夜 10 秒内都算，之后逐夜变短</li><li class="t">按左半边、右半边抬挡板</li><li class="k"><kbd>←</kbd> <kbd>→</kbd> 抬挡板</li></ul>
   <button class="main" id="gotit">继续</button></div></div>
 <div class="panel" id="saved" role="dialog" aria-label="上次没打完"><h2>上次没打完</h2><svg class="sky" id="kept" viewBox="0 0 160 84" aria-hidden="true"></svg><div class="num" id="keptScore">0</div><p id="keptAt"></p><div class="acts"><button class="main" id="goOn">接着打</button><button id="anew">重新开始</button></div></div>
-<div class="panel" id="over" role="dialog" aria-label="星沉"><h2>星沉</h2><svg class="sky" id="sunk" viewBox="0 0 160 84" aria-hidden="true"></svg><div class="num" id="final">0</div><p id="reach"></p><p id="best"></p><div class="acts"><button class="main" id="retry">再来一局</button><a href="https://game.charbos.com/" id="exit">返回首页</a></div></div>
+<div class="panel" id="over" role="dialog" aria-label="星沉"><h2>星沉</h2><svg class="sky" id="sunk" viewBox="0 0 160 84" aria-hidden="true"></svg><div class="num" id="final">0</div><p id="reach"></p><p id="best"></p><div class="acts"><button class="main" id="retry">再来一局</button><a href="https://spark.charbos.com/" id="exit">返回首页</a></div></div>
 <div id="load">
   <svg viewBox="0 0 200 104" aria-hidden="true">
     <line x1="184" y1="12" x2="178" y2="50"/><line x1="178" y1="50" x2="138" y2="62"/><line x1="138" y1="62" x2="126" y2="36"/><line x1="126" y1="36" x2="88" y2="38"/><line x1="88" y1="38" x2="58" y2="42"/><line x1="58" y1="42" x2="20" y2="74"/>

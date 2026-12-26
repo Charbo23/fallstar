@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 
-const SITE = process.env.SITE ?? 'https://game.charbos.com', PORT = 9333, KEEP = `${tmpdir()}/fallstar-device-tab`
+const SITE = process.env.SITE ?? 'https://spark.charbos.com', PORT = 9333, KEEP = `${tmpdir()}/fallstar-device-tab`
 const adb = (...a) => execFileSync(process.env.ADB ?? 'adb', a, { encoding: 'utf8' }), sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
 const heat = () => { const s = adb('shell', 'dumpsys battery'); return `电池 ${Number(s.match(/temperature: (\d+)/)[1]) / 10}℃ ${s.match(/level: (\d+)/)[1]}%` }
 if (/mWakefulness=(?!Awake)/.test(adb('shell', 'dumpsys power')) || /isKeyguardShowing=true/.test(adb('shell', 'dumpsys window'))) { console.log('手机锁着或黑屏，请先解锁'); process.exit(1) }
@@ -91,6 +91,6 @@ if (on('sound')) {
     const home = t.run(frames, 2000); await t.run(() => { const g = window.fallstar.game; if (g.phase !== 'live') return; g.lit.fill(true); Object.assign(g.world.ball, { x: 4.6, y: 9.4, vx: 0, vy: -8 }) }); const h = await home
     console.log(`${m === 'all' ? '开' : '关'}：${show(r)}；归位时 最长 ${h.最长}，九九 ${h.九九}，${await t.run(() => window.fallstar.game.phase)}`); await sleep(2500) }
   await t.send('Page.removeScriptToEvaluateOnNewDocument', { identifier }) }
-if (on('close')) { if (existsSync(KEPT)) { await t.go(`${LOCAL ? 'https://game.charbos.com' : SITE}/`, HOME); console.log('存档还原', await t.run((old) => { for (const k of Object.keys(localStorage)) if (k.startsWith('fallstar:')) localStorage.removeItem(k); for (const [k, v] of JSON.parse(old)) localStorage.setItem(k, v); return JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('fallstar:'))) === old }, readFileSync(KEPT, 'utf8'))); rmSync(KEPT) }
+if (on('close')) { if (existsSync(KEPT)) { await t.go(`${LOCAL ? 'https://spark.charbos.com' : SITE}/`, HOME); console.log('存档还原', await t.run((old) => { for (const k of Object.keys(localStorage)) if (k.startsWith('fallstar:')) localStorage.removeItem(k); for (const [k, v] of JSON.parse(old)) localStorage.setItem(k, v); return JSON.stringify(Object.entries(localStorage).filter(([k]) => k.startsWith('fallstar:'))) === old }, readFileSync(KEPT, 'utf8'))); rmSync(KEPT) }
   await http(`/json/close/${t.id}`); rmSync(KEEP, { force: true }); adb('forward', '--remove', `tcp:${PORT}`); console.log('标签页已关，调试端口已撤') }
 process.exit(0)

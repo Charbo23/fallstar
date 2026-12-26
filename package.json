@@ -4,7 +4,7 @@
   "private": true,
   "description": "坠星：三维弹球网页游戏，TypeScript + three.js，没有素材文件，图案、模型和声音都由代码生成",
   "license": "MIT",
-  "homepage": "https://game.charbos.com/fallstar/",
+  "homepage": "https://spark.charbos.com/fallstar/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Charbo23/fallstar.git"
