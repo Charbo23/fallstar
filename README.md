@@ -8,9 +8,11 @@
 
 宣传片：[坠星](https://www.bilibili.com/video/BV1TdSYzmEPq) · [火花](https://www.bilibili.com/video/BV12wSszQEnM)
 
+有建议或遇到问题，可以提 Issue，也可以写信到 [spark@charbos.com](mailto:spark@charbos.com)。
+
 ![电脑上的第一夜](docs/images/desk-play.jpg)
 
-> A 3D pinball game for the browser, built with TypeScript and three.js. No image, model or audio files: the table art, meshes, music and sound effects are all generated in code, and the physics is hand-written. Code comments are in Chinese. Most of the code was written by Claude Opus 5.6, directed and playtested by Charbo. Part of [Huohua](https://game.charbos.com/?utm_source=github), a small collection of browser games.
+> A 3D pinball game for the browser, built with TypeScript and three.js. No image, model or audio files: the table art, meshes, music and sound effects are all generated in code, and the physics is hand-written. Code comments are in Chinese. Most of the code was written by Claude Opus 5.6, directed and playtested by Charbo. Part of [Huohua](https://game.charbos.com/?utm_source=github), a small collection of browser games. Feedback is welcome in Issues or at spark@charbos.com.
 
 ## 有意思的地方
 
